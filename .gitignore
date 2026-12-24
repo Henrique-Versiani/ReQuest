@@ -1,0 +1,13 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Variáveis de ambiente (senhas e tokens)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
