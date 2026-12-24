@@ -1,8 +1,11 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { rotasVagas } from './vagas/rotas.ts';
 
 export const app = express();
 
 app.use(express.json());
+
+app.use('/api/vagas', rotasVagas);
 
 app.use((_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada' });
