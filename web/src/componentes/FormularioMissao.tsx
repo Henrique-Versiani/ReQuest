@@ -38,6 +38,7 @@ function lerValores(formulario: HTMLFormElement): ValoresFormulario {
 export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar }: Props) {
   const idBase = useId();
   const formularioRef = useRef<HTMLFormElement>(null);
+  const botaoRef = useRef<HTMLButtonElement>(null);
   const [erros, setErros] = useState<Erros>({});
   const [falhou, setFalhou] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -45,6 +46,12 @@ export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar
   useEffect(() => {
     formularioRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [erros]);
+
+  useEffect(() => {
+    if (falhou) {
+      botaoRef.current?.focus();
+    }
+  }, [falhou]);
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -115,7 +122,7 @@ export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar
           Não foi possível salvar a missão. Tente de novo em instantes.
         </p>
       )}
-      <button type="submit" disabled={enviando}>
+      <button ref={botaoRef} type="submit" disabled={enviando}>
         {enviando ? 'Salvando...' : textoBotao}
       </button>
     </form>

@@ -83,7 +83,7 @@ export function validarVaga(
     erros.link = 'Informe um link que comece com http:// ou https://';
   }
   if (prazo !== null && !ehData(prazo)) {
-    erros.prazo = 'Informe uma data válida no formato AAAA-MM-DD';
+    erros.prazo = 'Informe uma data válida';
   }
   if (!ehStatus(status)) {
     erros.status = `Use um destes valores: ${STATUS.join(', ')}`;
