@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { atualizarVaga, criarVaga, listarVagas } from './api.ts';
-import { idBotaoEditar } from './componentes/CartaoMissao.tsx';
+import { useEffect, useRef, useState } from 'react';
+import { atualizarVaga, criarVaga, excluirVaga, listarVagas } from './api.ts';
+import { idBotaoEditar, idBotaoExcluir } from './componentes/CartaoMissao.tsx';
+import { DialogoExcluir } from './componentes/DialogoExcluir.tsx';
 import { FormularioMissao } from './componentes/FormularioMissao.tsx';
 import { ListaMissoes } from './componentes/ListaMissoes.tsx';
 import type { Conclusao, Vaga, ValoresFormulario } from './tipos.ts';
@@ -9,6 +10,8 @@ type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'erro' }
   | { tipo: 'pronta'; vagas: Vaga[]; desatualizada: boolean };
+
+type Motivo = 'salva' | 'excluida' | null;
 
 type Formulario = {
   chave: number;
@@ -34,19 +37,34 @@ function paraFormulario(vaga: Vaga): ValoresFormulario {
   };
 }
 
-function focarBotaoEditar(id: number) {
-  document.getElementById(idBotaoEditar(id))?.focus();
+function focar(id: string) {
+  document.getElementById(id)?.focus();
+}
+
+function avisoListaDesatualizada(motivo: Motivo): string {
+  if (motivo === 'salva') {
+    return 'A missão foi salva, mas não foi possível atualizar a lista.';
+  }
+  if (motivo === 'excluida') {
+    return 'A missão foi excluída, mas não foi possível atualizar a lista.';
+  }
+  return 'Não foi possível atualizar a lista.';
 }
 
 export function App() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
-  const [recarga, setRecarga] = useState({ numero: 0, aposSalvar: false });
+  const [recarga, setRecarga] = useState<{ numero: number; motivo: Motivo }>({
+    numero: 0,
+    motivo: null,
+  });
   const [inexistente, setInexistente] = useState(false);
   const [formulario, setFormulario] = useState<Formulario>({
     chave: 0,
     vaga: null,
     focarAoAbrir: false,
   });
+  const [vagaParaExcluir, setVagaParaExcluir] = useState<Vaga | null>(null);
+  const tituloListaRef = useRef<HTMLHeadingElement>(null);
   const vagaEmEdicao = formulario.vaga;
 
   useEffect(() => {
@@ -65,8 +83,8 @@ export function App() {
     return () => controle.abort();
   }, [recarga]);
 
-  function recarregar(aposSalvar: boolean) {
-    setRecarga((atual) => ({ numero: atual.numero + 1, aposSalvar }));
+  function recarregar(motivo: Motivo) {
+    setRecarga((atual) => ({ numero: atual.numero + 1, motivo }));
   }
 
   function abrirFormulario(vaga: Vaga | null, focarAoAbrir: boolean) {
@@ -77,7 +95,7 @@ export function App() {
     setEstado((atual) =>
       atual.tipo === 'pronta' ? { ...atual, desatualizada: false } : { tipo: 'carregando' },
     );
-    recarregar(recarga.aposSalvar);
+    recarregar(recarga.motivo);
   }
 
   function editar(vaga: Vaga) {
@@ -87,7 +105,7 @@ export function App() {
 
   function cancelar(vaga: Vaga) {
     abrirFormulario(null, false);
-    focarBotaoEditar(vaga.id);
+    focar(idBotaoEditar(vaga.id));
   }
 
   async function salvar(valores: ValoresFormulario) {
@@ -97,7 +115,7 @@ export function App() {
       : await criarVaga(valores);
     if (resultado.tipo !== 'invalida') {
       setInexistente(resultado.tipo === 'inexistente');
-      recarregar(resultado.tipo === 'salva');
+      recarregar(resultado.tipo === 'salva' ? 'salva' : null);
     }
     return resultado;
   }
@@ -105,9 +123,33 @@ export function App() {
   function concluir(conclusao: Conclusao) {
     if (vagaEmEdicao && conclusao === 'salva') {
       abrirFormulario(null, false);
-      focarBotaoEditar(vagaEmEdicao.id);
+      focar(idBotaoEditar(vagaEmEdicao.id));
     } else {
       abrirFormulario(null, true);
+    }
+  }
+
+  function pedirExclusao(vaga: Vaga) {
+    setInexistente(false);
+    setVagaParaExcluir(vaga);
+  }
+
+  async function excluir(vaga: Vaga) {
+    const resultado = await excluirVaga(vaga.id);
+    setFormulario((atual) =>
+      atual.vaga?.id === vaga.id
+        ? { chave: atual.chave + 1, vaga: null, focarAoAbrir: false }
+        : atual,
+    );
+    recarregar(resultado === 'excluida' ? 'excluida' : null);
+  }
+
+  function fecharExclusao(vaga: Vaga, concluida: boolean) {
+    setVagaParaExcluir(null);
+    if (concluida) {
+      tituloListaRef.current?.focus();
+    } else {
+      focar(idBotaoExcluir(vaga.id));
     }
   }
 
@@ -129,7 +171,9 @@ export function App() {
         aoConcluir={concluir}
         aoCancelar={vagaEmEdicao ? () => cancelar(vagaEmEdicao) : undefined}
       />
-      <h2>Missões</h2>
+      <h2 ref={tituloListaRef} tabIndex={-1}>
+        Missões
+      </h2>
       {estado.tipo === 'carregando' && <p role="status">Carregando missões...</p>}
       {estado.tipo === 'erro' && (
         <div role="alert">
@@ -143,18 +187,17 @@ export function App() {
         <>
           {estado.desatualizada && (
             <div role="alert" className="aviso">
-              <p>
-                {recarga.aposSalvar
-                  ? 'A missão foi salva, mas não foi possível atualizar a lista.'
-                  : 'Não foi possível atualizar a lista.'}
-              </p>
+              <p>{avisoListaDesatualizada(recarga.motivo)}</p>
               <button type="button" onClick={tentarDeNovo}>
                 Tentar de novo
               </button>
             </div>
           )}
-          <ListaMissoes vagas={estado.vagas} aoEditar={editar} />
+          <ListaMissoes vagas={estado.vagas} aoEditar={editar} aoExcluir={pedirExclusao} />
         </>
+      )}
+      {vagaParaExcluir && (
+        <DialogoExcluir vaga={vagaParaExcluir} aoExcluir={excluir} aoFechar={fecharExclusao} />
       )}
     </main>
   );

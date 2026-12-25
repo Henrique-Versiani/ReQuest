@@ -7,13 +7,18 @@ function formatarPrazo(prazo: string): string {
 type Props = {
   vaga: Vaga;
   aoEditar: (vaga: Vaga) => void;
+  aoExcluir: (vaga: Vaga) => void;
 };
 
 export function idBotaoEditar(id: number): string {
   return `editar-${id}`;
 }
 
-export function CartaoMissao({ vaga, aoEditar }: Props) {
+export function idBotaoExcluir(id: number): string {
+  return `excluir-${id}`;
+}
+
+export function CartaoMissao({ vaga, aoEditar, aoExcluir }: Props) {
   return (
     <article className="cartao">
       <h3>{vaga.titulo}</h3>
@@ -33,6 +38,14 @@ export function CartaoMissao({ vaga, aoEditar }: Props) {
           onClick={() => aoEditar(vaga)}
         >
           Editar
+        </button>
+        <button
+          type="button"
+          id={idBotaoExcluir(vaga.id)}
+          aria-label={`Excluir ${vaga.titulo}`}
+          onClick={() => aoExcluir(vaga)}
+        >
+          Excluir
         </button>
       </div>
     </article>

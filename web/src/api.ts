@@ -40,3 +40,14 @@ export function criarVaga(valores: ValoresFormulario): Promise<ResultadoSalvar> 
 export function atualizarVaga(id: number, valores: ValoresFormulario): Promise<ResultadoSalvar> {
   return salvar('PUT', `/api/vagas/${id}`, valores);
 }
+
+export async function excluirVaga(id: number): Promise<'excluida' | 'inexistente'> {
+  const resposta = await fetch(`/api/vagas/${id}`, { method: 'DELETE' });
+  if (resposta.ok) {
+    return 'excluida';
+  }
+  if (resposta.status === 404) {
+    return 'inexistente';
+  }
+  throw new Error(`A API respondeu ${resposta.status}`);
+}
