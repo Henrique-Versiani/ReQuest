@@ -45,3 +45,8 @@ export async function atualizarVaga(id: number, dados: DadosVaga): Promise<Vaga 
   );
   return rows[0] ?? null;
 }
+
+export async function excluirVaga(id: number): Promise<boolean> {
+  const { rowCount } = await pool.query('DELETE FROM vagas WHERE id = $1', [id]);
+  return rowCount === 1;
+}
