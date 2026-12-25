@@ -17,3 +17,15 @@ export const FASES: Record<Status, string> = {
   entrevista: 'Entrevista',
   encerrada: 'Encerrada',
 };
+
+export type ValoresFormulario = {
+  titulo: string;
+  empresa: string;
+  link: string;
+  prazo: string;
+  status: Status;
+};
+
+export type Erros = Partial<Record<keyof ValoresFormulario, string>>;
+
+export type ResultadoSalvar = { ok: true } | { ok: false; erros: Erros };

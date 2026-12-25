@@ -46,3 +46,57 @@ button {
   font: inherit;
   cursor: pointer;
 }
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.formulario {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.formulario h2 {
+  margin: 0;
+}
+
+.formulario button {
+  justify-self: start;
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+}
+
+.campo label {
+  font-weight: 600;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #767676;
+  border-radius: 4px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.campo [aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.erro {
+  margin: 0;
+  color: #b3261e;
+}
+
+.aviso {
+  margin-bottom: 12px;
+}
