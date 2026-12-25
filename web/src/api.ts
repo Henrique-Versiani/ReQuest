@@ -8,20 +8,35 @@ export async function listarVagas(signal: AbortSignal): Promise<Vaga[]> {
   return resposta.json();
 }
 
-export async function criarVaga(valores: ValoresFormulario): Promise<ResultadoSalvar> {
-  const resposta = await fetch('/api/vagas', {
-    method: 'POST',
+async function salvar(
+  metodo: 'POST' | 'PUT',
+  url: string,
+  valores: ValoresFormulario,
+): Promise<ResultadoSalvar> {
+  const resposta = await fetch(url, {
+    method: metodo,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(valores),
   });
   if (resposta.ok) {
-    return { ok: true };
+    return { tipo: 'salva' };
+  }
+  if (resposta.status === 404) {
+    return { tipo: 'inexistente' };
   }
   if (resposta.status === 400) {
     const { erros } = await resposta.json();
     if (erros) {
-      return { ok: false, erros };
+      return { tipo: 'invalida', erros };
     }
   }
   throw new Error(`A API respondeu ${resposta.status}`);
+}
+
+export function criarVaga(valores: ValoresFormulario): Promise<ResultadoSalvar> {
+  return salvar('POST', '/api/vagas', valores);
+}
+
+export function atualizarVaga(id: number, valores: ValoresFormulario): Promise<ResultadoSalvar> {
+  return salvar('PUT', `/api/vagas/${id}`, valores);
 }

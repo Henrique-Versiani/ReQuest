@@ -1,11 +1,20 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { FASES, type Erros, type ResultadoSalvar, type ValoresFormulario } from '../tipos.ts';
+import {
+  FASES,
+  type Conclusao,
+  type Erros,
+  type ResultadoSalvar,
+  type ValoresFormulario,
+} from '../tipos.ts';
 
 type Props = {
   titulo: string;
   textoBotao: string;
   valoresIniciais: ValoresFormulario;
+  focarAoAbrir: boolean;
   aoSalvar: (valores: ValoresFormulario) => Promise<ResultadoSalvar>;
+  aoConcluir: (conclusao: Conclusao) => void;
+  aoCancelar?: () => void;
 };
 
 type CampoProps = {
@@ -35,13 +44,27 @@ function lerValores(formulario: HTMLFormElement): ValoresFormulario {
   return prazo.validity.badInput ? { ...valores, prazo: 'incompleto' } : valores;
 }
 
-export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar }: Props) {
+export function FormularioMissao({
+  titulo,
+  textoBotao,
+  valoresIniciais,
+  focarAoAbrir,
+  aoSalvar,
+  aoConcluir,
+  aoCancelar,
+}: Props) {
   const idBase = useId();
   const formularioRef = useRef<HTMLFormElement>(null);
   const botaoRef = useRef<HTMLButtonElement>(null);
   const [erros, setErros] = useState<Erros>({});
   const [falhou, setFalhou] = useState(false);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (focarAoAbrir) {
+      formularioRef.current?.querySelector<HTMLElement>('[name="titulo"]')?.focus();
+    }
+  }, [focarAoAbrir]);
 
   useEffect(() => {
     formularioRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -55,19 +78,18 @@ export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const formulario = evento.currentTarget;
+    const valores = lerValores(evento.currentTarget);
 
     setErros({});
     setFalhou(false);
     setEnviando(true);
 
     try {
-      const resultado = await aoSalvar(lerValores(formulario));
-      if (resultado.ok) {
-        formulario.reset();
-        (formulario.elements.namedItem('titulo') as HTMLInputElement).focus();
-      } else {
+      const resultado = await aoSalvar(valores);
+      if (resultado.tipo === 'invalida') {
         setErros(resultado.erros);
+      } else if (formularioRef.current) {
+        aoConcluir(resultado.tipo);
       }
     } catch {
       setFalhou(true);
@@ -122,9 +144,16 @@ export function FormularioMissao({ titulo, textoBotao, valoresIniciais, aoSalvar
           Não foi possível salvar a missão. Tente de novo em instantes.
         </p>
       )}
-      <button ref={botaoRef} type="submit" disabled={enviando}>
-        {enviando ? 'Salvando...' : textoBotao}
-      </button>
+      <div className="botoes">
+        <button ref={botaoRef} type="submit" disabled={enviando}>
+          {enviando ? 'Salvando...' : textoBotao}
+        </button>
+        {aoCancelar && (
+          <button type="button" onClick={aoCancelar} disabled={enviando}>
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 }

@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
-import { criarVaga, listarVagas } from './api.ts';
+import { atualizarVaga, criarVaga, listarVagas } from './api.ts';
+import { idBotaoEditar } from './componentes/CartaoMissao.tsx';
 import { FormularioMissao } from './componentes/FormularioMissao.tsx';
 import { ListaMissoes } from './componentes/ListaMissoes.tsx';
-import type { Vaga, ValoresFormulario } from './tipos.ts';
+import type { Conclusao, Vaga, ValoresFormulario } from './tipos.ts';
 
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'erro' }
   | { tipo: 'pronta'; vagas: Vaga[]; desatualizada: boolean };
+
+type Formulario = {
+  chave: number;
+  vaga: Vaga | null;
+  focarAoAbrir: boolean;
+};
 
 const MISSAO_VAZIA: ValoresFormulario = {
   titulo: '',
@@ -17,9 +24,30 @@ const MISSAO_VAZIA: ValoresFormulario = {
   status: 'salva',
 };
 
+function paraFormulario(vaga: Vaga): ValoresFormulario {
+  return {
+    titulo: vaga.titulo,
+    empresa: vaga.empresa,
+    link: vaga.link ?? '',
+    prazo: vaga.prazo ?? '',
+    status: vaga.status,
+  };
+}
+
+function focarBotaoEditar(id: number) {
+  document.getElementById(idBotaoEditar(id))?.focus();
+}
+
 export function App() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
-  const [recarga, setRecarga] = useState(0);
+  const [recarga, setRecarga] = useState({ numero: 0, aposSalvar: false });
+  const [inexistente, setInexistente] = useState(false);
+  const [formulario, setFormulario] = useState<Formulario>({
+    chave: 0,
+    vaga: null,
+    focarAoAbrir: false,
+  });
+  const vagaEmEdicao = formulario.vaga;
 
   useEffect(() => {
     const controle = new AbortController();
@@ -37,33 +65,69 @@ export function App() {
     return () => controle.abort();
   }, [recarga]);
 
-  function recarregar() {
-    setRecarga((atual) => atual + 1);
+  function recarregar(aposSalvar: boolean) {
+    setRecarga((atual) => ({ numero: atual.numero + 1, aposSalvar }));
+  }
+
+  function abrirFormulario(vaga: Vaga | null, focarAoAbrir: boolean) {
+    setFormulario((atual) => ({ chave: atual.chave + 1, vaga, focarAoAbrir }));
   }
 
   function tentarDeNovo() {
     setEstado((atual) =>
       atual.tipo === 'pronta' ? { ...atual, desatualizada: false } : { tipo: 'carregando' },
     );
-    recarregar();
+    recarregar(recarga.aposSalvar);
   }
 
-  async function criar(valores: ValoresFormulario) {
-    const resultado = await criarVaga(valores);
-    if (resultado.ok) {
-      recarregar();
+  function editar(vaga: Vaga) {
+    setInexistente(false);
+    abrirFormulario(vaga, true);
+  }
+
+  function cancelar(vaga: Vaga) {
+    abrirFormulario(null, false);
+    focarBotaoEditar(vaga.id);
+  }
+
+  async function salvar(valores: ValoresFormulario) {
+    setInexistente(false);
+    const resultado = vagaEmEdicao
+      ? await atualizarVaga(vagaEmEdicao.id, valores)
+      : await criarVaga(valores);
+    if (resultado.tipo !== 'invalida') {
+      setInexistente(resultado.tipo === 'inexistente');
+      recarregar(resultado.tipo === 'salva');
     }
     return resultado;
+  }
+
+  function concluir(conclusao: Conclusao) {
+    if (vagaEmEdicao && conclusao === 'salva') {
+      abrirFormulario(null, false);
+      focarBotaoEditar(vagaEmEdicao.id);
+    } else {
+      abrirFormulario(null, true);
+    }
   }
 
   return (
     <main>
       <h1>ReQuest</h1>
+      {inexistente && (
+        <p role="alert" className="erro">
+          Esta missão não existe mais
+        </p>
+      )}
       <FormularioMissao
-        titulo="Nova missão"
-        textoBotao="Criar missão"
-        valoresIniciais={MISSAO_VAZIA}
-        aoSalvar={criar}
+        key={formulario.chave}
+        titulo={vagaEmEdicao ? 'Editar missão' : 'Nova missão'}
+        textoBotao={vagaEmEdicao ? 'Salvar' : 'Criar missão'}
+        valoresIniciais={vagaEmEdicao ? paraFormulario(vagaEmEdicao) : MISSAO_VAZIA}
+        focarAoAbrir={formulario.focarAoAbrir}
+        aoSalvar={salvar}
+        aoConcluir={concluir}
+        aoCancelar={vagaEmEdicao ? () => cancelar(vagaEmEdicao) : undefined}
       />
       <h2>Missões</h2>
       {estado.tipo === 'carregando' && <p role="status">Carregando missões...</p>}
@@ -79,13 +143,17 @@ export function App() {
         <>
           {estado.desatualizada && (
             <div role="alert" className="aviso">
-              <p>A missão foi salva, mas não foi possível atualizar a lista.</p>
+              <p>
+                {recarga.aposSalvar
+                  ? 'A missão foi salva, mas não foi possível atualizar a lista.'
+                  : 'Não foi possível atualizar a lista.'}
+              </p>
               <button type="button" onClick={tentarDeNovo}>
                 Tentar de novo
               </button>
             </div>
           )}
-          <ListaMissoes vagas={estado.vagas} />
+          <ListaMissoes vagas={estado.vagas} aoEditar={editar} />
         </>
       )}
     </main>

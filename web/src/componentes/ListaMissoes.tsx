@@ -1,7 +1,12 @@
 import type { Vaga } from '../tipos.ts';
 import { CartaoMissao } from './CartaoMissao.tsx';
 
-export function ListaMissoes({ vagas }: { vagas: Vaga[] }) {
+type Props = {
+  vagas: Vaga[];
+  aoEditar: (vaga: Vaga) => void;
+};
+
+export function ListaMissoes({ vagas, aoEditar }: Props) {
   if (vagas.length === 0) {
     return <p>Nenhuma missão ainda</p>;
   }
@@ -10,7 +15,7 @@ export function ListaMissoes({ vagas }: { vagas: Vaga[] }) {
     <ul className="lista">
       {vagas.map((vaga) => (
         <li key={vaga.id}>
-          <CartaoMissao vaga={vaga} />
+          <CartaoMissao vaga={vaga} aoEditar={aoEditar} />
         </li>
       ))}
     </ul>

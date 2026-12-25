@@ -28,4 +28,6 @@ export type ValoresFormulario = {
 
 export type Erros = Partial<Record<keyof ValoresFormulario, string>>;
 
-export type ResultadoSalvar = { ok: true } | { ok: false; erros: Erros };
+export type Conclusao = 'salva' | 'inexistente';
+
+export type ResultadoSalvar = { tipo: Conclusao } | { tipo: 'invalida'; erros: Erros };

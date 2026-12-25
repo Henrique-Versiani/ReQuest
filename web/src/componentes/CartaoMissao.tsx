@@ -4,7 +4,16 @@ function formatarPrazo(prazo: string): string {
   return prazo.split('-').reverse().join('/');
 }
 
-export function CartaoMissao({ vaga }: { vaga: Vaga }) {
+type Props = {
+  vaga: Vaga;
+  aoEditar: (vaga: Vaga) => void;
+};
+
+export function idBotaoEditar(id: number): string {
+  return `editar-${id}`;
+}
+
+export function CartaoMissao({ vaga, aoEditar }: Props) {
   return (
     <article className="cartao">
       <h3>{vaga.titulo}</h3>
@@ -16,6 +25,16 @@ export function CartaoMissao({ vaga }: { vaga: Vaga }) {
           Ver vaga (abre em nova aba)
         </a>
       )}
+      <div className="botoes">
+        <button
+          type="button"
+          id={idBotaoEditar(vaga.id)}
+          aria-label={`Editar ${vaga.titulo}`}
+          onClick={() => aoEditar(vaga)}
+        >
+          Editar
+        </button>
+      </div>
     </article>
   );
 }

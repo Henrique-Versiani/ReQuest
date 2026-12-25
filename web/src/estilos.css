@@ -64,8 +64,14 @@ button:disabled {
   margin: 0;
 }
 
-.formulario button {
-  justify-self: start;
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cartao .botoes {
+  margin-top: 8px;
 }
 
 .campo {
