@@ -11,3 +11,6 @@ dist/
 
 # Logs
 *.log
+
+# Propostas visuais
+propostas/
