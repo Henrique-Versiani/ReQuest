@@ -1,5 +1,7 @@
 export const STATUS = ['salva', 'enviada', 'entrevista', 'encerrada'] as const;
 
+const ID_MAXIMO = 2_147_483_647;
+
 export type Status = (typeof STATUS)[number];
 
 export type DadosVaga = {
@@ -49,7 +51,15 @@ function ehStatus(valor: unknown): valor is Status {
   return STATUS.some((status) => status === valor);
 }
 
-export function validarVaga(corpo: unknown): Resultado {
+export function validarId(texto: string): number | null {
+  const id = Number(texto);
+  return /^[1-9]\d*$/.test(texto) && id <= ID_MAXIMO ? id : null;
+}
+
+export function validarVaga(
+  corpo: unknown,
+  { statusObrigatorio = false }: { statusObrigatorio?: boolean } = {},
+): Resultado {
   if (!ehObjeto(corpo)) {
     return { ok: false, erros: { corpo: 'Envie os dados da vaga em um objeto JSON' } };
   }
@@ -58,7 +68,8 @@ export function validarVaga(corpo: unknown): Resultado {
   const empresa = limpar(corpo.empresa);
   const link = limparOpcional(corpo.link);
   const prazo = limparOpcional(corpo.prazo);
-  const status = corpo.status === undefined ? 'salva' : limpar(corpo.status);
+  const usarStatusPadrao = corpo.status === undefined && !statusObrigatorio;
+  const status = usarStatusPadrao ? 'salva' : limpar(corpo.status);
 
   const erros: Erros = {};
 

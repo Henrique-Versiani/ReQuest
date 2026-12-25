@@ -27,3 +27,21 @@ export async function criarVaga(dados: DadosVaga): Promise<Vaga> {
   );
   return rows[0]!;
 }
+
+export async function atualizarVaga(id: number, dados: DadosVaga): Promise<Vaga | null> {
+  const { rows } = await pool.query<Vaga>(
+    `
+    UPDATE vagas
+    SET titulo = $1,
+        empresa = $2,
+        link = $3,
+        prazo = $4,
+        status = $5,
+        status_desde = CASE WHEN status IS DISTINCT FROM $5 THEN now() ELSE status_desde END
+    WHERE id = $6
+    RETURNING id, titulo, empresa, link, prazo, status, criada_em, status_desde
+    `,
+    [dados.titulo, dados.empresa, dados.link, dados.prazo, dados.status, id],
+  );
+  return rows[0] ?? null;
+}

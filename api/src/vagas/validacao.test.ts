@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validarVaga } from './validacao.ts';
+import { validarId, validarVaga } from './validacao.ts';
 
 const minima = { titulo: 'Dev Júnior', empresa: 'Acme' };
 const minimaValidada = { ...minima, link: null, prazo: null, status: 'salva' };
@@ -105,4 +105,35 @@ test('remove espaços, tabs e quebras de linha do começo e do fim', () => {
 
 test('recusa valores que não são texto em link e prazo', () => {
   assert.deepEqual(camposComErro({ ...minima, link: 0, prazo: false }), ['link', 'prazo']);
+});
+
+test('recusa link https:// sozinho', () => {
+  assert.deepEqual(camposComErro({ ...minima, link: 'https://' }), ['link']);
+});
+
+test('remove caractere nulo do título', () => {
+  assert.deepEqual(validarVaga({ ...minima, titulo: 'Dev\0 Júnior' }), {
+    ok: true,
+    dados: minimaValidada,
+  });
+});
+
+test('recusa prazo no ano 0000', () => {
+  assert.deepEqual(camposComErro({ ...minima, prazo: '0000-01-01' }), ['prazo']);
+});
+
+test('exige status quando ele é obrigatório', () => {
+  const resultado = validarVaga(minima, { statusObrigatorio: true });
+  assert.deepEqual(resultado.ok ? [] : Object.keys(resultado.erros), ['status']);
+});
+
+test('aceita id inteiro positivo até o limite do banco', () => {
+  assert.equal(validarId('1'), 1);
+  assert.equal(validarId('2147483647'), 2147483647);
+});
+
+test('recusa id que não é inteiro positivo ou passa do limite', () => {
+  for (const id of ['abc', '0', '-1', '1.5', '', '1e3', '2147483648', '99999999999']) {
+    assert.equal(validarId(id), null, id);
+  }
 });
