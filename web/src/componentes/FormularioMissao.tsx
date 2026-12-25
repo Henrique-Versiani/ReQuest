@@ -140,12 +140,12 @@ export function FormularioMissao({
         </select>
       </Campo>
       {falhou && (
-        <p role="alert" className="erro">
+        <p role="alert" className="erro alerta">
           Não foi possível salvar a missão. Tente de novo em instantes.
         </p>
       )}
       <div className="botoes">
-        <button ref={botaoRef} type="submit" disabled={enviando}>
+        <button ref={botaoRef} type="submit" className="principal" disabled={enviando}>
           {enviando ? 'Salvando...' : textoBotao}
         </button>
         {aoCancelar && (

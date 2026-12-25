@@ -9,7 +9,7 @@ type Props = {
 
 export function ListaMissoes({ vagas, aoEditar, aoExcluir }: Props) {
   if (vagas.length === 0) {
-    return <p>Nenhuma missão ainda</p>;
+    return <p className="painel vazia">Nenhuma missão ainda</p>;
   }
 
   return (

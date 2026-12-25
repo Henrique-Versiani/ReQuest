@@ -156,46 +156,54 @@ export function App() {
   return (
     <main>
       <h1>ReQuest</h1>
-      {inexistente && (
-        <p role="alert" className="erro">
-          Esta missão não existe mais
-        </p>
-      )}
-      <FormularioMissao
-        key={formulario.chave}
-        titulo={vagaEmEdicao ? 'Editar missão' : 'Nova missão'}
-        textoBotao={vagaEmEdicao ? 'Salvar' : 'Criar missão'}
-        valoresIniciais={vagaEmEdicao ? paraFormulario(vagaEmEdicao) : MISSAO_VAZIA}
-        focarAoAbrir={formulario.focarAoAbrir}
-        aoSalvar={salvar}
-        aoConcluir={concluir}
-        aoCancelar={vagaEmEdicao ? () => cancelar(vagaEmEdicao) : undefined}
-      />
-      <h2 ref={tituloListaRef} tabIndex={-1}>
-        Missões
-      </h2>
-      {estado.tipo === 'carregando' && <p role="status">Carregando missões...</p>}
-      {estado.tipo === 'erro' && (
-        <div role="alert">
-          <p>Não foi possível carregar as missões.</p>
-          <button type="button" onClick={tentarDeNovo}>
-            Tentar de novo
-          </button>
-        </div>
-      )}
-      {estado.tipo === 'pronta' && (
-        <>
-          {estado.desatualizada && (
-            <div role="alert" className="aviso">
-              <p>{avisoListaDesatualizada(recarga.motivo)}</p>
+      <div className="colunas">
+        {inexistente && (
+          <p role="alert" className="erro alerta">
+            Esta missão não existe mais
+          </p>
+        )}
+        <FormularioMissao
+          key={formulario.chave}
+          titulo={vagaEmEdicao ? 'Editar missão' : 'Nova missão'}
+          textoBotao={vagaEmEdicao ? 'Salvar' : 'Criar missão'}
+          valoresIniciais={vagaEmEdicao ? paraFormulario(vagaEmEdicao) : MISSAO_VAZIA}
+          focarAoAbrir={formulario.focarAoAbrir}
+          aoSalvar={salvar}
+          aoConcluir={concluir}
+          aoCancelar={vagaEmEdicao ? () => cancelar(vagaEmEdicao) : undefined}
+        />
+        <div className="missoes">
+          <h2 ref={tituloListaRef} tabIndex={-1}>
+            Missões
+          </h2>
+          {estado.tipo === 'carregando' && (
+            <p role="status" className="painel">
+              Carregando missões...
+            </p>
+          )}
+          {estado.tipo === 'erro' && (
+            <div role="alert" className="painel falha">
+              <p>Não foi possível carregar as missões.</p>
               <button type="button" onClick={tentarDeNovo}>
                 Tentar de novo
               </button>
             </div>
           )}
-          <ListaMissoes vagas={estado.vagas} aoEditar={editar} aoExcluir={pedirExclusao} />
-        </>
-      )}
+          {estado.tipo === 'pronta' && (
+            <>
+              {estado.desatualizada && (
+                <div role="alert" className="painel aviso">
+                  <p>{avisoListaDesatualizada(recarga.motivo)}</p>
+                  <button type="button" onClick={tentarDeNovo}>
+                    Tentar de novo
+                  </button>
+                </div>
+              )}
+              <ListaMissoes vagas={estado.vagas} aoEditar={editar} aoExcluir={pedirExclusao} />
+            </>
+          )}
+        </div>
+      </div>
       {vagaParaExcluir && (
         <DialogoExcluir vaga={vagaParaExcluir} aoExcluir={excluir} aoFechar={fecharExclusao} />
       )}

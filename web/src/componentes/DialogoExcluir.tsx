@@ -62,7 +62,7 @@ export function DialogoExcluir({ vaga, aoExcluir, aoFechar }: Props) {
         A missão <strong>{vaga.titulo}</strong> será excluída. Não dá para desfazer.
       </p>
       {falhou && (
-        <p role="alert" className="erro">
+        <p role="alert" className="erro alerta">
           Não foi possível excluir a missão. Tente de novo em instantes.
         </p>
       )}
@@ -75,7 +75,13 @@ export function DialogoExcluir({ vaga, aoExcluir, aoFechar }: Props) {
         >
           Cancelar
         </button>
-        <button ref={excluirRef} type="button" onClick={excluir} disabled={excluindo}>
+        <button
+          ref={excluirRef}
+          type="button"
+          className="perigo"
+          onClick={excluir}
+          disabled={excluindo}
+        >
           {excluindo ? 'Excluindo...' : 'Excluir'}
         </button>
       </div>
